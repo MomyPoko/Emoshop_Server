@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package pb;
+
+option go_package = "./pb";
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+
+ message User {
+    int64 user_id = 1;
+    string username = 2;
+    string password = 3;
+    string email = 4;
+    google.protobuf.Timestamp created_at = 5;
+}
+
+message RegisterReq {
+    string username = 1;
+    string email = 2;
+    string password = 3;
+}
+
+message RegisterRes {
+    User   user_data = 1;
+    string token = 2;
+}
+
+message LoginReq {    
+    string email = 1;
+    string password = 2;
+}
+
+message LoginRes {
+    User user_data = 1;
+    string token = 2;
+}
+
+service UserService {
+    rpc Register (RegisterReq) returns (RegisterRes) {
+        option (google.api.http) = {
+            post: "/user/register"
+            body: "*"
+        };
+    };
+
+    rpc Login (LoginReq) returns (LoginRes) {
+        option (google.api.http) = {
+            post: "/user/login"
+            body: "*"
+        };
+    };
+}

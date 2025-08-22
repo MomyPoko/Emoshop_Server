@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.pco.name }}
+  namespace: {{ .Values.pco.namespace }}
+  labels:
+    app: {{ .Values.pco.name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.pco.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.pco.name }}
+    spec:
+      containers:
+        - name: {{ .Values.pco.name }}
+          image: {{ .Values.pco.image }}:{{ .Values.pco.tag }}
+          imagePullPolicy: Always
+          ports:
+            - containerPort: {{ .Values.pco.port }}
+              name: {{ .Values.pco.name }}
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.pco.healthCheckPath }}
+              port: {{ .Values.pco.port }}
+              scheme: {{ .Values.pco.sheme }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.pco.healthCheckPath }}
+              port: {{ .Values.pco.port }}
+              scheme: {{ .Values.pco.sheme }}
+          {{- if .Values.pco.env }}
+          env:
+          {{- range $key, $value := .Values.pco.env }}
+          - name: {{ $key }}
+            value: {{ $value | quote }}
+          {{- end }}
+          {{- end }}
+      imagePullSecrets:
+        - name: emoshop-registry
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.pco.name }}
+  namespace: {{ .Values.pco.namespace }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: {{ .Values.pco.portName }}
+      port: {{ .Values.pco.port }}
+  selector:
+    app: {{ .Values.pco.name }}

@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.user.name }}
+  namespace: {{ .Values.user.namespace }}
+  labels:
+    app: {{ .Values.user.name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.user.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.user.name }}
+    spec:
+      containers:
+        - name: {{ .Values.user.name }}
+          image: {{ .Values.user.image }}:{{ .Values.user.tag }}
+          imagePullPolicy: Always
+          ports:
+            - containerPort: {{ .Values.user.port }}
+              name: {{ .Values.user.name }}
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.user.healthCheckPath }}
+              port: {{ .Values.user.port }}
+              scheme: {{ .Values.user.scheme }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.user.healthCheckPath }}
+              port: {{ .Values.user.port }}
+              scheme: {{ .Values.user.scheme }}
+          {{- if .Values.user.env }}
+          env:
+          {{- range $key, $value := .Values.user.env }}
+          - name: {{ $key }}
+            value: {{ $value | quote }}
+          {{- end }}
+          {{- end }}
+      imagePullSecrets:
+        - name: emoshop-registry
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.user.name }}
+  namespace: {{ .Values.user.namespace }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: {{ .Values.user.portName }}
+      port: {{ .Values.user.port }}
+  selector:
+    app: {{ .Values.user.name }}

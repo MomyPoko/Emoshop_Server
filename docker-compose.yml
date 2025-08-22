@@ -1,0 +1,79 @@
+services:
+  user-service:
+    build:
+      dockerfile: ./dockerfile/user.dockerfile
+    ports:
+      - "8080:8080"
+    depends_on:
+      - user-db
+    environment:
+      DSN: "host=user-db user=postgres password=secretpass dbname=userdb port=5432 sslmode=disable"
+      REDIS_ADDR: redis:6379
+      GRPC_LOGGER_SERVER_ADDRESS: activitylog-service:8083
+    restart: always
+
+  user-db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=secretpass
+      - POSTGRES_DB=userdb
+    ports:
+      - "5432:5432"
+
+  product_cart_order-service:
+    build:
+      dockerfile: ./dockerfile/product_cart_order.dockerfile
+    ports:
+      - "8082:8082"
+    depends_on:
+      - product_cart_order-db
+    environment:
+      DSN: "host=product_cart_order-db user=postgres password=secretpass dbname=productcartorderdb port=5432 sslmode=disable"
+    restart: always
+
+  product_cart_order-db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=secretpass
+      - POSTGRES_DB=productcartorderdb
+    ports:
+      - "5433:5432"
+
+  activitylog-service:
+    build:
+      dockerfile: ./dockerfile/activity_log.dockerfile
+    depends_on:
+      - activitylog-db
+    environment:
+      DSN: "mongodb://activitylog-db:27017"
+      HTTP_SERVER_ADDRESS: activitylog-service:8083
+    restart: always
+
+  activitylog-db:
+    image: mongo:6.0-jammy
+    ports:
+      - "27017:27017"
+
+  background-service:
+    build:
+      dockerfile: ./dockerfile/background.dockerfile
+    depends_on:
+      - redis
+    environment:
+      REDIS_ADDR: redis:6379
+    restart: always
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  pgadmin:
+    image: dpage/pgadmin4
+    ports:
+      - "80:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: user@domain.com
+      PGADMIN_DEFAULT_PASSWORD: pgsecretpass

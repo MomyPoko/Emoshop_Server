@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package pb;
+option go_package = "./pb";
+
+import "google/protobuf/timestamp.proto";
+
+message LoginTimestamp {
+  string username = 1;
+  google.protobuf.Timestamp login_time = 2;
+}
+
+service ActivityLogService {
+    rpc LogLoginTimestamp(LoginTimestamp) returns (LoginTimestamp);
+}
+

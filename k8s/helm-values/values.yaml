@@ -1,0 +1,71 @@
+user:
+  name: user-service
+  portName: user-http
+  namespace: emoshop
+  replicas: 1
+  image: asia-southeast1-docker.pkg.dev/carbide-acre-467704-s3/emoshop-repo/emoshop-user-service
+  tag: latest
+  healthCheckPath: /user/healthz
+  port: 8080
+  scheme: HTTP
+  env:
+    DSN: host=userdb-service-postgresql user=postgres password=secretpass dbname=userdb port=5432 sslmode=disable
+    GRPC_LOGGER_SERVER_ADDRESS: activitylog-service:8083
+    REDIS_ADDR: background-redis-service-master:6379
+    SECRET_KEY:
+
+pco:
+  name: pco-service
+  portName: pco-http
+  namespace: emoshop
+  replicas: 1
+  image: asia-southeast1-docker.pkg.dev/carbide-acre-467704-s3/emoshop-repo/emoshop-product-cart-order-service
+  tag: latest
+  healthCheckPath: /product_cart_order/healthz
+  port: 8082
+  scheme: HTTP
+  env:
+    DSN: host=pcodb-service-postgresql user=postgres password=secretpass dbname=productcartorderdb port=5432 sslmode=disable
+    SECRET_KEY:
+
+background:
+  name: background-service
+  namespace: emoshop
+  replicas: 1
+  image: asia-southeast1-docker.pkg.dev/carbide-acre-467704-s3/emoshop-repo/emoshop-background-service
+  tag: latest
+  healthCheckPath: /background/healthz
+  port: 8081
+  scheme: HTTP
+  env:
+    REDIS_ADDR: background-redis-service-master:6379
+    EMAIL_SENDER: chavanvit14@gmail.com
+    EMAIL_SENDER_NAME: EMO-SHOP
+    EMAIL_SMTP_ADDR: smtp.gmail.com:587
+    EMAIL_SMTP_HOST: smtp.gmail.com
+    EMAIL_SENDER_PASSWORD:
+
+activitylog:
+  name: activitylog-service
+  namespace: emoshop
+  replicas: 1
+  image: asia-southeast1-docker.pkg.dev/carbide-acre-467704-s3/emoshop-repo/emoshop-activitylog-service
+  tag: latest
+  port: 8083
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  env:
+    DSN: mongodb://activitylogdb-service-mongodb:27017
+    HTTP_SERVER_ADDRESS: 0.0.0.0:8083
+
+ingress:
+  name: emoshop-ingress
+  namespace: emoshop
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    cert-manager.io/cluster-issuer: letsencrypt
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+  # host: api.emoshop.link
+  path:
+    user: /user
+    pco: /product_cart_order

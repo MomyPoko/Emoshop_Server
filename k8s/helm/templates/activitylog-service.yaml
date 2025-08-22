@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.activitylog.name }}
+  namespace: {{ .Values.activitylog.namespace }}
+  labels:
+    app: {{ .Values.activitylog.name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.activitylog.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.activitylog.name }}
+    spec:
+      containers:
+        - name: {{ .Values.activitylog.name }}
+          image: {{ .Values.activitylog.image }}:{{ .Values.activitylog.tag }}
+          imagePullPolicy: Always
+          ports:
+            - containerPort: {{ .Values.activitylog.port }}
+              protocol: TCP
+          readinessProbe:
+            tcpSocket:
+              port: {{ .Values.activitylog.port }}
+            initialDelaySeconds: {{ .Values.activitylog.initialDelaySeconds }}
+            periodSeconds: {{ .Values.activitylog.periodSeconds }}
+          livenessProbe:
+            tcpSocket:
+              port: {{ .Values.activitylog.port }}
+            initialDelaySeconds: {{ .Values.activitylog.initialDelaySeconds }}
+            periodSeconds: {{ .Values.activitylog.periodSeconds }}
+          {{- if .Values.activitylog.env }}
+          env:
+          {{- range $key, $value := .Values.activitylog.env }}
+          - name: {{ $key }}
+            value: {{ $value | quote }}
+          {{- end }}
+          {{- end }}
+      imagePullSecrets:
+        - name: emoshop-registry
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.activitylog.name }}
+  namespace: {{ .Values.activitylog.namespace }}
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.activitylog.port }}
+  selector:
+    app: {{ .Values.activitylog.name }}
